@@ -24,14 +24,12 @@ class Settings(BaseSettings):
     local_llm_context_max_chars: int = 3500
 
     # Routing: keep Gemini under its quota and let the local model do the bulk
-    gemini_max_calls_per_eval: int = 3
+    gemini_max_calls_per_eval: int = 1
     gemini_max_input_tokens: int = 5000
-    gemini_token_share: float = 0.30
     gemini_rpm: int = 10
     gemini_tpm: int = 250_000
     gemini_rpd: int = 250
     gemini_circuit_breaker_s: int = 60
-    gemini_escalation_max: int = 3
     local_max_groups_per_call: int = 6
     local_max_tokens_per_call: int = 1800
     routing_version: str = "1"

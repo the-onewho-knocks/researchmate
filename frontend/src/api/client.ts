@@ -65,3 +65,25 @@ export async function compare(beforeId: string, afterId: string): Promise<Compar
     }),
   );
 }
+
+export interface PaperChatTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
+export async function askAboutPaper(
+  documentId: string,
+  question: string,
+  history: PaperChatTurn[],
+  signal: AbortSignal,
+): Promise<string> {
+  const response = await handle<{ answer: string }>(
+    await apiFetch(`/api/evaluations/${encodeURIComponent(documentId)}/questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, history }),
+      signal,
+    }),
+  );
+  return response.answer;
+}

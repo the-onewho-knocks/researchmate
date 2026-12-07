@@ -9,20 +9,10 @@ Checklist-based paper-draft assessment: rules -> small ML -> local Qwen + Gemini
 
 ## LLM routing
 
-Two providers share the work. The split exists to keep Gemini inside its rate limit, not to
-hit an exact ratio: the local model does the bulk, Gemini does the high-impact and uncertain parts.
+Gemini gets at most one batch per evaluation for three criteria that still need an AI judgment. Those criteria are title specificity (SP1), the abstract's statement of novelty (T4), and the introduction's motivation (W1). The local model handles the other judgments, fix suggestions, and coaching. If Gemini is unavailable or cannot answer, the local model handles its pending checks when available.
 
-| Priority | Work | Provider |
-|---|---|---|
-| P0 | Title, abstract, introduction (every criterion) | Gemini, one batched call |
-| P1 | Tier B elsewhere | Gemini while the token budget lasts, then local |
-| P2 | Tier C elsewhere | local |
-| P3 | Unanswered or `needs_review` from local (max `GEMINI_ESCALATION_MAX`) | Gemini, if quota remains |
-| — | Fix suggestions and coach feedback | Gemini, falling back to local |
+Set `GEMINI_MAX_CALLS_PER_EVAL=0` to disable the Gemini batch. Positive values allow one batch. `GEMINI_MAX_INPUT_TOKENS` caps that batch.
 
-Guards:
-- `GEMINI_TOKEN_SHARE` (default `0.30`) caps Gemini at that share of the estimated judging tokens. The heuristic above decides the *order*; this is the hard cut, so a paper with many tier-B sections cannot push Gemini over budget.
-- `GEMINI_MAX_CALLS_PER_EVAL` / `GEMINI_MAX_INPUT_TOKENS` cap the per-evaluation budget.
 - `GEMINI_RPM` / `GEMINI_TPM` / `GEMINI_RPD` are tracked locally; the daily counter is persisted in `data/gemini_quota.json` so restarts do not reset it.
 - A real 429 opens a circuit breaker for `GEMINI_CIRCUIT_BREAKER_S`; work silently moves to the local model instead of failing the request.
 - Per-provider calls and tokens are stored in `report.usage.by_provider` and in `data/usage.jsonl`; `python -m scripts.cost_report` prints the split.
@@ -54,11 +44,17 @@ Load the model with a context length of at least 8192 and keep it resident; the 
 several times per evaluation.
 
 ## Frontend
+
+Use Node.js 24 or newer.
+
 ```
 cd frontend
-npm install
+npm ci
+npm run wasmtex:assets
 npm run dev
 ```
+
+Choose **Edit draft** after selecting a `.tex` or `.md` file, or from the top of an eligible report. The LaTeX workspace shows source and a browser-compiled PDF side by side. Upload a complete LaTeX project as a ZIP to make its class, bibliography, figures, and included source files available when you click **Compile PDF preview**. If the ZIP contains several standalone documents, select the main file. You can also add dependencies using **Supporting files**. Word and PDF uploads go directly through the review flow.
 
 ## Authentication
 
@@ -119,7 +115,7 @@ Fix suggestions: the highest-priority failed criteria (max 12) get one batched A
 | GET | `/api/health` | which layers are available (public; includes `auth_required`) |
 | GET | `/api/auth/me` | validate credentials; returns the username |
 | GET | `/api/framework` | the checklist (no rule parameters) |
-| POST | `/api/uploads` | upload `.pdf`, `.docx` or `.tex` |
+| POST | `/api/uploads` | upload `.pdf`, `.docx`, `.tex` or `.md` |
 | POST | `/api/evaluations` | `{document_id, coach?, suggest?}` -> report with `paragraphs` and ranked `todo` |
 | GET | `/api/evaluations/{document_id}` | stored report |
 | POST | `/api/evaluations/compare` | `{before_id, after_id}` -> score deltas and per-criterion changes |

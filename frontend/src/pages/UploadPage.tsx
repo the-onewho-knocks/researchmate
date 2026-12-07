@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { evaluate, uploadFile } from "../api/client";
+import { draftFormat } from "../lib/draftFormat";
 import UploadDropzone from "../components/UploadDropzone";
 import type { EvaluationReport } from "../types";
 
 interface Props {
   llmAvailable: boolean;
-  onDone: (report: EvaluationReport, filename: string) => void;
+  onEdit: (file: File, apply: (edited: File) => void) => void;
+  onDone: (report: EvaluationReport, filename: string, source: File) => void;
 }
 
-export default function UploadPage({ llmAvailable, onDone }: Props) {
+export default function UploadPage({ llmAvailable, onDone, onEdit }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [coach, setCoach] = useState(false);
   const [suggest, setSuggest] = useState(true);
@@ -23,7 +25,7 @@ export default function UploadPage({ llmAvailable, onDone }: Props) {
       const up = await uploadFile(file);
       setBusy("evaluating");
       const report = await evaluate(up.document_id, coach && llmAvailable, suggest && llmAvailable);
-      onDone(report, up.filename);
+      onDone(report, up.filename, file);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
@@ -37,10 +39,13 @@ export default function UploadPage({ llmAvailable, onDone }: Props) {
     <div className="upload">
       <h2>Check your paper draft against the checklist</h2>
       <p className="lead">
-        Upload a PDF, Word or LaTeX draft. Counting and cue-phrase checks run locally; judgment
+        Upload a PDF, Word, LaTeX or Markdown draft. Counting and cue-phrase checks run locally; judgment
         criteria go to an AI judge when one is configured.
       </p>
 
+      {file && draftFormat(file) && (
+        <button className="draft-open" disabled={!!busy} onClick={() => onEdit(file, setFile)}>Edit draft</button>
+      )}
       <UploadDropzone file={file} disabled={!!busy} onFile={setFile} />
 
       <label className={`check ${llmAvailable ? "" : "disabled"}`}>

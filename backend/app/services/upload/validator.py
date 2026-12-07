@@ -6,7 +6,7 @@ from pathlib import Path
 
 from app.core.errors import CorruptFileError, FileTooLargeError, UnsupportedFileError
 
-ALLOWED = {".pdf": "pdf", ".docx": "docx", ".tex": "tex"}
+ALLOWED = {".pdf": "pdf", ".docx": "docx", ".tex": "tex", ".md": "md"}
 
 MAX_UNCOMPRESSED = 200 * 1024 * 1024   # docx zip-bomb guard
 MAX_RATIO = 200
@@ -15,10 +15,10 @@ _TEX_MARKERS = re.compile(r"\\(documentclass|begin\{document\}|section|title|beg
 
 
 def validate_upload(filename: str, data: bytes, max_bytes: int) -> str:
-    """Validate by extension AND content. Returns the file type: pdf | docx | tex."""
+    """Validate by extension AND content. Returns the file type: pdf | docx | tex | md."""
     ext = Path(filename or "").suffix.lower()
     if ext not in ALLOWED:
-        raise UnsupportedFileError("Only .pdf, .docx and .tex files are supported.")
+        raise UnsupportedFileError("Only .pdf, .docx, .tex and .md files are supported.")
     if not data:
         raise CorruptFileError("The file is empty.")
     if len(data) > max_bytes:
@@ -29,8 +29,15 @@ def validate_upload(filename: str, data: bytes, max_bytes: int) -> str:
         _check_pdf(data)
     elif ftype == "docx":
         _check_docx(data)
-    else:
+    elif ftype == "tex":
         _check_tex(data)
+    else:
+        try:
+            text = data.decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise CorruptFileError("Markdown files must be UTF-8 text.") from exc
+        if "\x00" in text or not text.strip():
+            raise CorruptFileError("This does not look like a Markdown text file.")
     return ftype
 
 

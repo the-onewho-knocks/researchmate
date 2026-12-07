@@ -14,7 +14,7 @@ class Block(BaseModel):
 
 
 class ParsedDocument(BaseModel):
-    file_type: Literal["pdf", "docx", "tex"]
+    file_type: Literal["pdf", "docx", "tex", "md"]
     blocks: list[Block]
     num_pages: int | None = None
     meta: dict[str, Any] = Field(default_factory=dict)

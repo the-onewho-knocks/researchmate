@@ -32,39 +32,62 @@ export default function LoginPage({ onSuccess }: Props) {
   };
 
   return (
-    <form className="auth" onSubmit={submit}>
-      <h2>
-        <span className="berry">🍓</span> STRaWBERRY-LLM
-      </h2>
-      <p>Sign in to check your paper drafts.</p>
+    <main className="login-shell">
+      <section className="login-intro" aria-labelledby="login-product">
+        <div className="login-brand" id="login-product">
+          <span aria-hidden="true">🍓</span> STRaWBERRY-LLM
+        </div>
+        <div className="login-intro-copy">
+          <h1>Review your research draft.</h1>
+          <p>Find what needs work, see where to fix it, and compare your revisions.</p>
+        </div>
+        <div className="login-art" aria-hidden="true">
+          <div className="login-paper">
+            <div className="login-paper-title" />
+            <div className="login-paper-byline" />
+            <div className="login-paper-body">
+              <div className="login-paper-column" />
+              <div className="login-paper-column" />
+            </div>
+            <div className="login-paper-highlight" />
+            <div className="login-paper-comment"><i /><i /><i /></div>
+          </div>
+        </div>
+      </section>
 
-      {error && <div className="error">{error}</div>}
+      <form className="auth" onSubmit={submit} aria-labelledby="login-heading">
+        <h2 id="login-heading">Sign in</h2>
+        <p>Enter your workspace credentials.</p>
+        {error && <div className="error" role="alert">{error}</div>}
 
-      <label>
-        Username
-        <input
-          type="text"
-          autoComplete="username"
-          autoFocus
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          disabled={busy}
-        />
-      </label>
-      <label>
-        Password
-        <input
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          disabled={busy}
-        />
-      </label>
+        <label>
+          Username
+          <input
+            type="text"
+            autoComplete="username"
+            autoFocus
+            required
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            disabled={busy}
+          />
+        </label>
+        <label>
+          Password
+          <input
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={busy}
+          />
+        </label>
 
-      <button className="primary" type="submit" disabled={busy || !username.trim() || !password}>
-        {busy ? "Signing in…" : "Sign in"}
-      </button>
-    </form>
+        <button className="primary" type="submit" disabled={busy || !username.trim() || !password}>
+          {busy ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
+    </main>
   );
 }

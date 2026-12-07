@@ -32,7 +32,7 @@ def build_services(settings: Settings | None = None) -> Services:
     embedder = get_embedder(s)
     prompts = s.prompts_dir
 
-    gemini = GeminiClient(s.gemini_api_key, s.gemini_model, s.llm_timeout_s, s.thinking_budget)
+    gemini = GeminiClient(s.gemini_api_key, s.gemini_model, s.llm_timeout_s, s.thinking_budget, retries=1)
     local = LocalClient(
         s.local_llm_base_url,
         s.local_llm_model,

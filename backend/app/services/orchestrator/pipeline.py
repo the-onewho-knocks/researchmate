@@ -292,14 +292,10 @@ def evaluate_file(
     ]
     if not svc.llm.available:
         limitations.append("The AI judge is not configured, so judgment criteria are marked 'needs review'.")
-    elif svc.llm.local_available and svc.llm.gemini_available:
-        limitations.append(
-            "Most judgment checks ran on the local model; the highest-impact ones were reviewed by Gemini."
-        )
-    elif svc.llm.local_available:
-        limitations.append(
-            "All judgment checks ran on the local model, because the Gemini judge is not configured."
-        )
+    elif not svc.llm.local_available:
+        limitations.append("The local model is unavailable. Gemini can assess only the selected essential checks.")
+    elif any(v.provider == "gemini" for v in all_verdicts):
+        limitations.append("Gemini reviewed selected essential checks. Other AI judgments were routed to the local model.")
     if smap.low_confidence:
         limitations.append("Section structure was hard to detect; results may be unreliable.")
     if doc.meta.get("bib_external"):

@@ -48,7 +48,7 @@ export default function TodoSidebar({ items, done, onToggle, onJump }: Props) {
   const pct = fixes.length ? Math.round((100 * tickedFixes) / fixes.length) : 100;
 
   return (
-    <aside className="sidebar">
+    <section aria-label="To fix">
       <h3>To fix</h3>
       <div className="progress" aria-label={`${pct}% done`}>
         <div style={{ width: `${pct}%` }} />
@@ -77,6 +77,6 @@ export default function TodoSidebar({ items, done, onToggle, onJump }: Props) {
           </ul>
         </details>
       )}
-    </aside>
+    </section>
   );
 }

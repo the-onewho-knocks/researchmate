@@ -58,6 +58,12 @@ def priority_score(status: str, effort: str, impact: str) -> float:
 
 
 def default_suggestion(crit: Criterion) -> str:
+    if crit.id == "E6":
+        return (
+            "In Results, answer the research question stated in the Introduction or say whether "
+            "the findings support the hypothesis. Cite the key measurement, comparison, or "
+            "figure that supports your answer. If the evidence is inconclusive, say so."
+        )
     return f"Aim for this: {crit.hint}" if crit.hint else f"Revisit: {crit.name}."
 
 

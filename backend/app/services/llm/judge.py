@@ -97,6 +97,8 @@ def judge_group(
     items: list[GroupInput],
     usage: Usage,
     settings: Settings,
+    *,
+    repair: bool = True,
 ) -> dict[str, Verdict]:
     """One call for a group of components. Returns verdicts by criterion id.
 
@@ -122,6 +124,9 @@ def judge_group(
     try:
         parsed = parse_judge_output(res.text, expected)
     except OutputValidationError as exc:
+        if not repair:
+            log.warning("Judge output invalid (%s): %s", provider, exc)
+            return {}
         fixed = repair_once(client, system, prompt, res.text, str(exc), schema, max_tokens, usage)
         if fixed is None:
             return {}

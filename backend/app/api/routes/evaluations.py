@@ -1,13 +1,14 @@
 """backend/app/api/routes/evaluations.py"""
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.concurrency import run_in_threadpool
 
 from app.api.deps import get_services
-from app.core.errors import DocumentNotFoundError
+from app.core.errors import DocumentNotFoundError, LLMError, RateLimitError
 from app.schemas.compare import CompareRequest, Comparison
 from app.schemas.report import EvaluationReport
 from app.schemas.upload import EvaluationRequest
 from app.services.cache.result_cache import file_sha256
+from app.services.llm.paper_assistant import SYSTEM as PAPER_ASSISTANT_SYSTEM, PaperQuestion, build_paper_prompt
 from app.services.orchestrator.pipeline import evaluate_file
 from app.services.report.compare import compare_reports
 
@@ -62,3 +63,26 @@ async def get_evaluation(document_id: str, svc=Depends(get_services)):
     if not data:
         raise DocumentNotFoundError("No evaluation found for this document (it may have expired).")
     return EvaluationReport(**data)
+
+
+@router.post("/{document_id}/questions")
+def ask_about_paper(document_id: str, question: PaperQuestion, svc=Depends(get_services)) -> dict[str, str]:
+    data = svc.cache.load_report(document_id)
+    if not data:
+        raise DocumentNotFoundError("This evaluation was not found or has expired.")
+
+    local = svc.llm.local
+    if local is None or not local.available:
+        raise HTTPException(status_code=503, detail="The local AI model is unavailable. Start it and try again.")
+
+    report = EvaluationReport(**data)
+    prompt = build_paper_prompt(report, question, svc.settings.local_llm_context_max_chars)
+    try:
+        answer = local.generate_text(PAPER_ASSISTANT_SYSTEM, prompt, max_output_tokens=550).text.strip()
+    except RateLimitError as exc:
+        raise HTTPException(status_code=429, detail="The local AI model is busy. Try again shortly.") from exc
+    except LLMError as exc:
+        raise HTTPException(status_code=502, detail="The local AI model could not answer. Try again.") from exc
+    if not answer:
+        raise HTTPException(status_code=502, detail="The local AI model returned an empty answer. Try again.")
+    return {"answer": answer}

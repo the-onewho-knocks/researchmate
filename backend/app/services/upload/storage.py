@@ -31,7 +31,7 @@ class UploadStorage:
     def path_for(self, doc_id: str) -> tuple[Path, str]:
         if not _ID.match(doc_id or ""):
             raise DocumentNotFoundError("Unknown document id.")
-        for ftype in ("pdf", "docx", "tex"):
+        for ftype in ("pdf", "docx", "tex", "md"):
             p = self.base / f"{doc_id}.{ftype}"
             if p.exists():
                 return p, ftype

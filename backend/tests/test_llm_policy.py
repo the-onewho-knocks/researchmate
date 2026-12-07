@@ -77,27 +77,32 @@ def _judge(policy, settings, items):
     return out, usage
 
 
-def test_important_components_go_to_gemini(tmp_path):
+def test_essential_checks_split_from_their_own_components(tmp_path):
     policy, gemini, local, settings, fw = _setup(tmp_path)
-    items = [_item(fw, "title", ["SP1"]), _item(fw, "methods", ["B2"])]
+    items = [
+        _item(fw, "title", ["SP1", "SP2"]),
+        _item(fw, "abstract", ["T3", "T4"]),
+        _item(fw, "introduction", ["W1", "W2"]),
+        _item(fw, "methods", ["B2"]),
+    ]
 
     out, usage = _judge(policy, settings, items)
 
-    assert out["SP1"].provider == "gemini"
-    assert out["B2"].provider == "local"
+    assert {cid for cid, verdict in out.items() if verdict.provider == "gemini"} == {"SP1", "T4", "W1"}
+    assert {cid for cid, verdict in out.items() if verdict.provider == "local"} == {"SP2", "T3", "W2", "B2"}
     assert len(gemini.calls) == 1 and len(local.calls) == 1
     assert usage.by_provider["gemini"].calls == 1
     assert usage.by_provider["local"].calls == 1
 
 
-def test_tier_b_prefers_gemini(tmp_path):
+def test_other_tier_b_stays_local(tmp_path):
     policy, gemini, local, settings, fw = _setup(tmp_path)
     items = [_item(fw, "related_work", ["R2"])]          # tier B, not a headline component
 
     out, _ = _judge(policy, settings, items)
 
-    assert out["R2"].provider == "gemini"
-    assert local.calls == []
+    assert out["R2"].provider == "local"
+    assert gemini.calls == []
 
 
 def test_tier_c_outside_headline_components_stays_local(tmp_path):
@@ -131,16 +136,16 @@ def test_without_gemini_everything_runs_locally(tmp_path):
     assert gemini.calls == []
 
 
-def test_local_failure_is_escalated_to_gemini(tmp_path):
+def test_local_failure_does_not_spend_gemini_quota(tmp_path):
     policy, gemini, local, settings, fw = _setup(tmp_path)
     local.payload = lambda prompt: "[]"                  # unusable, also after the repair attempt
     items = [_item(fw, "results", ["E1"])]
 
     out, _ = _judge(policy, settings, items)
 
-    assert out["E1"].provider == "gemini"
+    assert "E1" not in out
     assert len(local.calls) == 2                         # original + one repair
-    assert len(gemini.calls) == 1
+    assert gemini.calls == []
 
 
 def test_open_circuit_breaker_skips_gemini(tmp_path):
@@ -164,39 +169,33 @@ def test_unusable_gemini_answer_reroutes_to_local(tmp_path):
 
     assert out["SP1"].provider == "local"
     assert out["T3"].provider == "local"
-    assert len(gemini.calls) == 2                      # original + one repair
+    assert len(gemini.calls) == 1                      # fall back locally without a Gemini repair
     assert len(local.calls) == 1
 
 
-def test_suggest_prefers_gemini_then_local(tmp_path):
+def test_suggestions_and_coach_stay_local_after_gemini_judging(tmp_path):
     policy, gemini, local, settings, fw = _setup(tmp_path)
     crit = fw.components[0].criteria[0]
     verdict = Verdict(id=crit.id, component="title", name=crit.name, tier=crit.tier, status="fail")
     items = [(verdict, crit, CONTEXT)]
 
-    gemini.payload = lambda prompt: json.dumps(
+    local.payload = lambda prompt: json.dumps(
         [{"id": crit.id, "suggestion": "Add a number.", "effort": "low"}]
     )
-    usage = Usage()
+    _, usage = _judge(policy, settings, [_item(fw, "title", ["SP1"])])
     out = policy.suggest(SUGGEST_TEMPLATE, items, usage)
 
     assert out[crit.id][0] == "Add a number."
-    assert len(gemini.calls) == 1 and local.calls == []
+    assert policy.coach("{items}", [verdict], usage) == "feedback"
+    assert len(gemini.calls) == 1
+    assert len(local.calls) == 2
 
 
-def test_call_budget_sends_suggestions_to_local(tmp_path):
+def test_zero_call_budget_sends_essential_judgment_to_local(tmp_path):
     policy, gemini, local, settings, fw = _setup(tmp_path, gemini_max_calls_per_eval=0)
-    crit = fw.components[0].criteria[0]
-    verdict = Verdict(id=crit.id, component="title", name=crit.name, tier=crit.tier, status="fail")
-    items = [(verdict, crit, CONTEXT)]
+    out, usage = _judge(policy, settings, [_item(fw, "title", ["SP1"])])
 
-    local.payload = lambda prompt: json.dumps(
-        [{"id": crit.id, "suggestion": "Local fix.", "effort": "low"}]
-    )
-    usage = Usage()
-    out = policy.suggest(SUGGEST_TEMPLATE, items, usage)
-
-    assert out[crit.id][0] == "Local fix."
+    assert out["SP1"].provider == "local"
     assert gemini.calls == []
     assert usage.by_provider["local"].calls == 1
 

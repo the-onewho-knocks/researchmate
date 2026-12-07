@@ -9,7 +9,7 @@ _ID = re.compile(r"^[0-9a-f]{32}$")
 
 # Bump when extraction, sectioning or report shape changes: cached reports from
 # an older pipeline must not be served after such a change.
-_RESULT_FORMAT = "3"
+_RESULT_FORMAT = "3-results-guidance"
 
 
 def file_sha256(path: Path) -> str:

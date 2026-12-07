@@ -6,11 +6,21 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "wasmtex:assets": "node scripts/fetch-wasmtex-assets.mjs"
   },
   "dependencies": {
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/legacy-modes": "^6.5.5",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "codemirror": "^6.0.2",
+    "jszip": "^3.10.2",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "react-markdown": "^10.1.0",
+    "wasmtex": "https://codeload.github.com/corca-ai/wasmtex/tar.gz/1b55cf0ea4a39027e679eef957b9552326bf517c"
   },
   "devDependencies": {
     "@types/react": "^18.3.3",
