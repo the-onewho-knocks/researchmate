@@ -40,6 +40,12 @@ class Settings(BaseSettings):
     max_upload_mb: int = 20
     max_pages: int = 60
 
+    # basic auth (shared credentials; enable in production)
+    auth_enabled: bool = False
+    auth_username: str = "admin"
+    auth_password: str = ""
+    auth_realm: str = "STRaWBERRY-LLM"
+
     # ML layer
     ml_enabled: bool = True
     ml_accept_t: float = 0.75

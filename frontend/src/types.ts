@@ -131,6 +131,7 @@ export interface Health {
   ml_available: boolean;
   ml_calibrated: boolean;
   framework_version: string;
+  auth_required: boolean;
 }
 
 /** Where the "Show in text" buttons send the reading view. */

@@ -186,6 +186,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "")
     monkeypatch.setenv("ML_ENABLED", "false")
     monkeypatch.setenv("LOCAL_LLM_ENABLED", "false")
+    monkeypatch.setenv("AUTH_ENABLED", "false")
 
     from app.api.deps import get_services
     from app.core.config import get_settings

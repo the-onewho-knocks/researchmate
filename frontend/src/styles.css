@@ -16,7 +16,21 @@ body { margin: 0; background: var(--bg); }
 .app { max-width: 1100px; margin: 0 auto; padding: 0 20px 60px; }
 .topbar { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; }
 .topbar h1 { font-size: 22px; margin: 0; }
-.badges { display: flex; gap: 8px; }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.badges { display: flex; gap: 8px; flex-wrap: wrap; }
+button.logout { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 13px; color: var(--muted); }
+button.logout:hover { color: var(--ink); border-color: var(--muted); }
+
+/* ---- login ---- */
+.auth { max-width: 380px; margin: 12vh auto 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 28px; }
+.auth h2 { margin: 0 0 6px; text-align: center; font-size: 22px; }
+.auth > p { color: var(--muted); text-align: center; margin: 0 0 20px; font-size: 14px; }
+.auth label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+.auth input { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; color: inherit; }
+.auth input:focus { outline: 2px solid #ffd9e0; border-color: var(--accent); }
+.auth button.primary { width: 100%; }
+.auth .error { margin-bottom: 16px; }
+.auth-check { text-align: center; color: var(--muted); padding-top: 30vh; }
 .badge { font-size: 12px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); }
 .badge.on { color: var(--good); border-color: var(--good); }
 .badge.off { color: var(--muted); }

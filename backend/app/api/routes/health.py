@@ -19,4 +19,5 @@ def health(svc=Depends(get_services)):
         "ml_available": svc.roles.available,
         "ml_calibrated": svc.roles.clf is not None,
         "framework_version": svc.framework.version,
+        "auth_required": svc.settings.auth_enabled,
     }

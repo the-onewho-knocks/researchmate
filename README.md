@@ -38,7 +38,7 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt   # or: pip install -e ".[dev]"
 copy ..\.env.example .env         # then set GEMINI_API_KEY and the local LLM settings
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --port 8000
 ```
 Without any LLM the app still runs: Tier A/B are answered locally, Tier C shows "needs review".
 
@@ -59,6 +59,31 @@ cd frontend
 npm install
 npm run dev
 ```
+
+## Authentication
+
+The API uses HTTP Basic auth with a login screen in the frontend. Set the shared
+credentials in `.env` (or the environment):
+
+```
+AUTH_ENABLED=true
+AUTH_USERNAME=admin
+AUTH_PASSWORD=change-me
+AUTH_REALM=STRaWBERRY-LLM
+```
+
+With `AUTH_ENABLED=true`, every `/api` route except `/api/health` requires the
+`Authorization` header. The frontend stores the credentials in `sessionStorage`
+for the tab and returns to the login screen on a `401`. When auth is disabled
+(or the env vars are unset), the UI skips the login step.
+
+```bash
+curl -u admin:change-me http://localhost:8000/api/framework
+```
+
+`/api/health` stays public for monitoring and exposes `auth_required`, which the
+UI uses to decide whether to show the login screen. Basic auth only base64-encodes
+the credentials, so serve the app over HTTPS in production.
 
 ## Machine Learning Model (optional)
 The ML layer needs an embedder, which competes with the local LLM for VRAM. When a local LLM is
@@ -91,7 +116,8 @@ Fix suggestions: the highest-priority failed criteria (max 12) get one batched A
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/health` | which layers are available |
+| GET | `/api/health` | which layers are available (public; includes `auth_required`) |
+| GET | `/api/auth/me` | validate credentials; returns the username |
 | GET | `/api/framework` | the checklist (no rule parameters) |
 | POST | `/api/uploads` | upload `.pdf`, `.docx` or `.tex` |
 | POST | `/api/evaluations` | `{document_id, coach?, suggest?}` -> report with `paragraphs` and ranked `todo` |
