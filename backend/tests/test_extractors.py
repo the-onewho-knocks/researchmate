@@ -46,6 +46,48 @@ def test_pdf_text_and_pages(pdf_file):
     assert len(doc.blocks) > 5
 
 
+def test_pdf_extractor_splits_heading_lines_from_body():
+    raw = {
+        "lines": [
+            {
+                "dir": (1.0, 0.0),
+                "bbox": (48, 476, 300, 487),
+                "spans": [{"text": "III. METHODOLOGY", "size": 9.93, "flags": 0, "font": "Times"}],
+            },
+            {
+                "dir": (1.0, 0.0),
+                "bbox": (48, 490, 300, 501),
+                "spans": [{"text": "Our research methodology is two-fold.", "size": 9.93, "flags": 0, "font": "Times"}],
+            },
+        ]
+    }
+    blocks = PdfExtractor._to_blocks(raw, 2, 800)
+    assert [b.kind for b in blocks] == ["heading", "text"]
+    assert blocks[0].text == "III. METHODOLOGY"
+    assert blocks[1].text == "Our research methodology is two-fold."
+
+
+def test_pdf_extractor_keeps_body_word_lines_in_one_block():
+    raw = {
+        "lines": [
+            {
+                "dir": (1.0, 0.0),
+                "bbox": (48, 10, 300, 21),
+                "spans": [{"text": "results", "size": 10.0, "flags": 0, "font": "Times"}],
+            },
+            {
+                "dir": (1.0, 0.0),
+                "bbox": (48, 24, 300, 35),
+                "spans": [{"text": "show that the method works well.", "size": 10.0, "flags": 0, "font": "Times"}],
+            },
+        ]
+    }
+    blocks = PdfExtractor._to_blocks(raw, 1, 800)
+    assert len(blocks) == 1
+    assert blocks[0].kind == "text"
+    assert blocks[0].text == "results show that the method works well."
+
+
 def test_normalizer_splits_run_in_abstract_and_keywords():
     doc = ParsedDocument(
         file_type="pdf",

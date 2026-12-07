@@ -5,9 +5,13 @@ import fitz  # PyMuPDF
 
 from app.core.errors import CorruptFileError, ExtractionError, FileTooLargeError
 from app.schemas.document import Block, ParsedDocument
+from app.services.sections.heading_rules import classify_heading, is_caps_heading, is_numbered_heading
 
 from .base import Extractor
 from .normalizer import join_lines
+
+_MAX_HEADING_WORDS = 8
+
 
 class PdfExtractor(Extractor):
     def __init__(self, max_pages: int = 60):
@@ -34,10 +38,10 @@ class PdfExtractor(Extractor):
                 for raw in page.get_text("dict")["blocks"]:
                     if raw.get("type") != 0:      # 0 = text block
                         continue
-                    blk = self._to_block(raw, pno, height)
-                    if blk:
+                    blks = self._to_blocks(raw, pno, height)
+                    if blks:
                         x0, y0, x1, y1 = raw["bbox"]
-                        items.append((x0, y0, x1, y1, blk))
+                        items.extend((x0, y0, x1, y1, blk) for blk in blks)
                 blocks.extend(_order(items, width))
                 n_images += len(page.get_images(full=False))
         finally:
@@ -50,33 +54,93 @@ class PdfExtractor(Extractor):
         )
 
     @staticmethod
-    def _to_block(raw: dict, page_no: int, page_height: float) -> Block | None:
-        lines: list[str] = []
-        weighted_size = 0.0
-        bold_chars = 0
-        total = 0
+    def _to_blocks(raw: dict, page_no: int, page_height: float) -> list[Block]:
+        """Split a PyMuPDF text block at section-heading lines.
+
+        PyMuPDF often groups a heading line and the following paragraph into one
+        raw block. Joining those lines blindly hides the heading, so emit each
+        recognised heading as its own block before the body is joined.
+        """
+        out: list[Block] = []
+        body_lines: list[str] = []
+        body_spans: list[dict] = []
+
+        def flush_body() -> None:
+            nonlocal body_lines, body_spans
+            if body_lines:
+                blk = _make_block(body_lines, body_spans, page_no, page_height)
+                if blk:
+                    out.append(blk)
+            body_lines, body_spans = [], []
+
         for ln in raw.get("lines", []):
             if ln.get("dir", (1.0, 0.0))[0] < 0.9:   # skip rotated text (side watermarks)
                 continue
-            lines.append("".join(s["text"] for s in ln["spans"]))
-            for s in ln["spans"]:
-                n = len(s["text"].strip())
-                if n == 0:
-                    continue
-                total += n
-                weighted_size += s["size"] * n
-                if (s["flags"] & 16) or "bold" in s["font"].lower():
-                    bold_chars += n
-        text = join_lines(lines)
-        if not text or total == 0:
-            return None
-        return Block(
-            text=text,
-            page=page_no,
-            size=round(weighted_size / total, 2),
-            bold=bold_chars / total > 0.6,
-            ypos=raw["bbox"][1] / page_height if page_height else None,
-        )
+            text = "".join(s.get("text", "") for s in ln.get("spans", []))
+            if not text.strip():
+                continue
+            if _is_section_heading(text):
+                flush_body()
+                heading = _make_block([text], [ln], page_no, page_height, kind="heading", level=1)
+                if heading:
+                    out.append(heading)
+            else:
+                body_lines.append(text)
+                body_spans.append(ln)
+
+        flush_body()
+        return out
+
+
+def _is_section_heading(text: str) -> bool:
+    line = text.strip()
+    if not line or line.endswith((",", ";")):
+        return False
+    if len(line.split()) > _MAX_HEADING_WORDS:
+        return False
+    # Require heading formatting, not just a known word: body lines such as
+    # "results" or "system" must not become section breaks.
+    if not (is_numbered_heading(line) or is_caps_heading(line)):
+        return False
+    return bool(classify_heading(line))
+
+
+def _make_block(
+    line_texts: list[str],
+    lines: list[dict],
+    page_no: int,
+    page_height: float,
+    *,
+    kind: str = "text",
+    level: int | None = None,
+) -> Block | None:
+    text = join_lines(line_texts)
+    if not text:
+        return None
+
+    weighted_size = 0.0
+    bold_chars = 0
+    total = 0
+    for ln in lines:
+        for s in ln.get("spans", []):
+            n = len(s.get("text", "").strip())
+            if n == 0:
+                continue
+            total += n
+            weighted_size += s.get("size", 0.0) * n
+            if (s.get("flags", 0) & 16) or "bold" in s.get("font", "").lower():
+                bold_chars += n
+
+    y = min((ln["bbox"][1] for ln in lines if ln.get("bbox")), default=None)
+    return Block(
+        text=text,
+        page=page_no,
+        size=round(weighted_size / total, 2) if total else None,
+        bold=bold_chars / total > 0.6 if total else False,
+        ypos=y / page_height if y is not None and page_height else None,
+        kind=kind,
+        level=level,
+    )
 
 
 def _order(items: list, page_width: float) -> list[Block]:

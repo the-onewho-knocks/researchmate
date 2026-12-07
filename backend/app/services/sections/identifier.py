@@ -6,6 +6,7 @@ from app.schemas.sections import SectionMap, SectionSpan
 
 from .fallback import fallback_sections
 from .heading_rules import classify_heading
+from .inline_headings import split_inline_headings
 from .layout_heuristics import layout_candidates
 from .structural_hints import structural_headings, structural_title
 
@@ -19,6 +20,7 @@ def identify_sections(doc: ParsedDocument, classifier=None) -> SectionMap:
     A section runs from its heading to the next *recognized* heading, so unknown
     subsection headings stay inside the section they belong to.
     """
+    split_inline_headings(doc)
     blocks = doc.blocks
 
     cands: dict[int, float] = {i: 0.95 for i in structural_headings(doc)}

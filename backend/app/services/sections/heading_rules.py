@@ -22,6 +22,8 @@ SECTION_PATTERNS: dict[str, str] = {
     "results": (
         r"results?|experiments?|experimental (results|evaluation|setup|study|analysis)"
         r"|evaluation|findings|results and analysis"
+        r"|implementation results|evaluation results|empirical (results|evaluation|study)"
+        r"|performance (results|evaluation)|implementation and evaluation"
     ),
     "discussion": r"discussions?|analysis( and discussion)?|general discussion",
     "conclusion": (

@@ -7,6 +7,10 @@ from pathlib import Path
 
 _ID = re.compile(r"^[0-9a-f]{32}$")
 
+# Bump when extraction, sectioning or report shape changes: cached reports from
+# an older pipeline must not be served after such a change.
+_RESULT_FORMAT = "3"
+
 
 def file_sha256(path: Path) -> str:
     h = hashlib.sha256()
@@ -30,7 +34,7 @@ class ResultCache:
         model: str, coach: bool, ml: bool, suggest: bool = False,
     ) -> str:
         raw = "|".join(
-            [file_hash, framework_version, prompt_version, model, str(coach), str(ml), str(suggest)]
+            [_RESULT_FORMAT, file_hash, framework_version, prompt_version, model, str(coach), str(ml), str(suggest)]
         )
         return hashlib.sha256(raw.encode()).hexdigest()
 
